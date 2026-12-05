@@ -1,0 +1,6 @@
+{
+  "name": "PROJECT A — 2D Concept Bible",
+  "description": "Интерактивный 2D концепт-бук и техническое задание для 3D-моделирования survival MMORPG PROJECT A в стилистике Tree of Life 2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
