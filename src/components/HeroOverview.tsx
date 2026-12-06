@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 interface HeroOverviewProps {
   totalSheets: number;
+  totalArmorSets: number;
   onExploreSheets: () => void;
   onJumpToTurnaround: () => void;
   onOpenArmorPages: () => void;
@@ -11,6 +12,7 @@ interface HeroOverviewProps {
 
 export function HeroOverview({
   totalSheets,
+  totalArmorSets,
   onExploreSheets,
   onJumpToTurnaround,
   onOpenArmorPages,
@@ -30,10 +32,11 @@ export function HeroOverview({
               Визуальная библия мира PROJECT A
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-zinc-600">
-              Единый производственный справочник по пропорциям, 21 набору экипировки,
-              материалам, модульному крафту и мировым событиям survival MMORPG. Сочетает
-              ламповую стилизацию <span className="font-medium text-zinc-800">Oddria</span> с
-              кустарным хай-теком: от деревянных плотов под ударами молний до генераторов,
+              Единый производственный справочник по пропорциям, {totalArmorSets} наборам
+              экипировки на едином герое, материалам, модульному крафту и мировым
+              событиям survival MMORPG. Сочетает ламповую стилизацию{' '}
+              <span className="font-medium text-zinc-800">Oddria</span> с кустарным
+              хай-теком: от деревянных плотов под ударами молний до генераторов,
               аукционного ноутбука и мотоцикла с коляской.
             </p>
           </div>
@@ -44,7 +47,7 @@ export function HeroOverview({
               onClick={onOpenArmorPages}
               className="cursor-pointer rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
-              Наборы брони (21 · по 3 в ряд)
+              Наборы брони ({totalArmorSets} · серый фон)
             </button>
             <button
               type="button"

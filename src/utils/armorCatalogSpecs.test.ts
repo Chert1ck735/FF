@@ -9,10 +9,10 @@ import {
   paginateArmorRows,
 } from './armorCatalogSpecs';
 
-test('catalog contains 7 rows with 3 armor sets each (21 total sets)', () => {
-  assert.equal(ARMOR_CATALOG_ROWS.length, 7);
+test('catalog contains 13 rows with 3 armor sets each (39 total sets)', () => {
+  assert.equal(ARMOR_CATALOG_ROWS.length, 13);
   const allSets = ARMOR_CATALOG_ROWS.flatMap((row) => row.sets);
-  assert.equal(allSets.length, 21);
+  assert.equal(allSets.length, 39);
 
   allSets.forEach((set, idx) => {
     assert.equal(set.index, idx + 1);
@@ -32,43 +32,43 @@ test('saved anchor row PA-CHR-02 is preserved as Row 1', () => {
   assert.equal(row1.imageSrc, '/src/assets/images/v7_tol2_armor_3d_1796490957372.jpg');
 });
 
-test('paginateArmorRows splits 7 rows into 4 pages of 2 rows max', () => {
+test('paginateArmorRows splits 13 rows cleanly', () => {
   const page1 = paginateArmorRows(ARMOR_CATALOG_ROWS, 1, ROWS_PER_ARMOR_PAGE);
-  assert.equal(page1.totalPages, 4);
+  assert.equal(page1.totalPages, 7);
   assert.equal(page1.items.length, 2);
-  assert.equal(page1.totalSets, 21);
+  assert.equal(page1.totalSets, 39);
 
-  const page4 = paginateArmorRows(ARMOR_CATALOG_ROWS, 4, ROWS_PER_ARMOR_PAGE);
-  assert.equal(page4.currentPage, 4);
-  assert.equal(page4.items.length, 1);
-  assert.equal(page4.items[0].rowNumber, 7);
+  const page7 = paginateArmorRows(ARMOR_CATALOG_ROWS, 7, ROWS_PER_ARMOR_PAGE);
+  assert.equal(page7.currentPage, 7);
+  assert.equal(page7.items.length, 1);
+  assert.equal(page7.items[0].rowNumber, 13);
 
   const clamped = paginateArmorRows(ARMOR_CATALOG_ROWS, 99, ROWS_PER_ARMOR_PAGE);
-  assert.equal(clamped.currentPage, 4);
+  assert.equal(clamped.currentPage, 7);
 });
 
 test('filterArmorRows filters by group, asymmetry, and search query', () => {
   const asymmetric = filterArmorRows(ARMOR_CATALOG_ROWS, 'asymmetric');
-  assert.ok(asymmetric.length >= 5);
+  assert.ok(asymmetric.length >= 10);
 
   const chickenRows = filterArmorRows(ARMOR_CATALOG_ROWS, 'all', 'курица');
   assert.equal(chickenRows.length, 1);
   assert.equal(chickenRows[0].rowNumber, 2);
 
-  const hornRows = filterArmorRows(ARMOR_CATALOG_ROWS, 'all', 'сломанным');
-  assert.equal(hornRows.length, 1);
-  assert.equal(hornRows[0].rowNumber, 3);
+  const crabRows = filterArmorRows(ARMOR_CATALOG_ROWS, 'all', 'краб');
+  assert.equal(crabRows.length, 1);
+  assert.equal(crabRows[0].rowNumber, 8);
 });
 
-test('getArmorFilterSetCounts matches total 21 sets', () => {
+test('getArmorFilterSetCounts matches total 39 sets', () => {
   const counts = getArmorFilterSetCounts(ARMOR_CATALOG_ROWS);
-  assert.equal(counts.all, 21);
-  assert.equal(counts.starter + counts.mid + counts.endgame, 21);
-  assert.ok(counts.asymmetric >= 10);
+  assert.equal(counts.all, 39);
+  assert.equal(counts.starter + counts.mid + counts.endgame, 39);
+  assert.ok(counts.asymmetric >= 28);
 });
 
 test('getAdjacentArmorRowId wraps cleanly for prev and next', () => {
-  assert.equal(getAdjacentArmorRowId(ARMOR_CATALOG_ROWS, 'armor-row-1', 'prev'), 'armor-row-7');
-  assert.equal(getAdjacentArmorRowId(ARMOR_CATALOG_ROWS, 'armor-row-7', 'next'), 'armor-row-1');
+  assert.equal(getAdjacentArmorRowId(ARMOR_CATALOG_ROWS, 'armor-row-1', 'prev'), 'armor-row-13');
+  assert.equal(getAdjacentArmorRowId(ARMOR_CATALOG_ROWS, 'armor-row-13', 'next'), 'armor-row-1');
   assert.equal(getAdjacentArmorRowId([], 'armor-row-1', 'next'), null);
 });

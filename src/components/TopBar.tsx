@@ -4,6 +4,7 @@ export type AppPageMode = 'bible' | 'armor';
 
 interface TopBarProps {
   pageMode: AppPageMode;
+  totalArmorSets: number;
   onChangePageMode: (mode: AppPageMode) => void;
   onSelectCategory: (category: ConceptCategory) => void;
   onJumpToScale: () => void;
@@ -19,6 +20,7 @@ const NAV_ITEMS: Array<{ label: string; category: ConceptCategory }> = [
 
 export function TopBar({
   pageMode,
+  totalArmorSets,
   onChangePageMode,
   onSelectCategory,
   onJumpToScale,
@@ -79,7 +81,7 @@ export function TopBar({
                   : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
-              Страницы брони (21)
+              Страницы брони ({totalArmorSets})
             </button>
           </div>
         </div>
@@ -109,7 +111,7 @@ export function TopBar({
             }}
             className="sm:hidden cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 whitespace-nowrap shrink-0"
           >
-            Броня (21)
+            Броня ({totalArmorSets})
           </button>
           <button
             type="button"
