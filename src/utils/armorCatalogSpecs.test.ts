@@ -1,74 +1,64 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ARMOR_CATALOG_ROWS } from '../data/armorCatalog';
+import { OUTFITS_CATALOG } from '../data/armorCatalog';
 import {
-  ROWS_PER_ARMOR_PAGE,
-  filterArmorRows,
-  getAdjacentArmorRowId,
-  getArmorFilterSetCounts,
-  paginateArmorRows,
+  filterOutfits,
+  getOutfitTierCounts,
+  validateOutfitRules,
 } from './armorCatalogSpecs';
 
-test('catalog contains 13 rows with 3 armor sets each (39 total sets)', () => {
-  assert.equal(ARMOR_CATALOG_ROWS.length, 13);
-  const allSets = ARMOR_CATALOG_ROWS.flatMap((row) => row.sets);
-  assert.equal(allSets.length, 39);
+test('catalog contains 35 sequential outfits OU-01..OU-35 with complete 6-slot definitions', () => {
+  assert.equal(OUTFITS_CATALOG.length, 35);
 
-  allSets.forEach((set, idx) => {
-    assert.equal(set.index, idx + 1);
-    assert.ok(set.name.length > 0);
-    assert.ok(set.slots.helmet.length > 0);
-    assert.ok(set.slots.chest.length > 0);
-    assert.ok(set.slots.gloves.length > 0);
-    assert.ok(set.slots.pants.length > 0);
-    assert.ok(set.slots.boots.length > 0);
-    assert.ok(set.slots.back.length > 0);
+  OUTFITS_CATALOG.forEach((outfit, idx) => {
+    const expectedIndex = idx + 1;
+    const expectedId = `OU-${String(expectedIndex).padStart(2, '0')}`;
+    assert.equal(outfit.index, expectedIndex);
+    assert.equal(outfit.id, expectedId);
+    assert.ok(outfit.name.length > 0);
+    assert.ok(outfit.source.length > 0);
+    assert.ok(outfit.mechanicLink.length > 0);
+    assert.ok(outfit.coveredBodyZones.length > 0);
+    assert.ok(outfit.slots.helmet.length > 0);
+    assert.ok(outfit.slots.chest.length > 0);
+    assert.ok(outfit.slots.gloves.length > 0);
+    assert.ok(outfit.slots.pants.length > 0);
+    assert.ok(outfit.slots.boots.length > 0);
+    assert.ok(outfit.slots.back.length > 0);
   });
 });
 
-test('saved anchor row PA-CHR-02 is preserved as Row 1', () => {
-  const row1 = ARMOR_CATALOG_ROWS[0];
-  assert.equal(row1.isSavedAnchor, true);
-  assert.equal(row1.imageSrc, '/src/assets/images/v7_tol2_armor_3d_1796490957372.jpg');
+test('OU-01 waits for Step 2/4 hero passport and does not reference archived images', () => {
+  const starter = OUTFITS_CATALOG[0];
+  assert.equal(starter.id, 'OU-01');
+  assert.equal(starter.turnaroundStatus, 'Следующий проход');
+  assert.equal(starter.mainImageSrc, undefined);
 });
 
-test('paginateArmorRows splits 13 rows cleanly', () => {
-  const page1 = paginateArmorRows(ARMOR_CATALOG_ROWS, 1, ROWS_PER_ARMOR_PAGE);
-  assert.equal(page1.totalPages, 7);
-  assert.equal(page1.items.length, 2);
-  assert.equal(page1.totalSets, 39);
-
-  const page7 = paginateArmorRows(ARMOR_CATALOG_ROWS, 7, ROWS_PER_ARMOR_PAGE);
-  assert.equal(page7.currentPage, 7);
-  assert.equal(page7.items.length, 1);
-  assert.equal(page7.items[0].rowNumber, 13);
-
-  const clamped = paginateArmorRows(ARMOR_CATALOG_ROWS, 99, ROWS_PER_ARMOR_PAGE);
-  assert.equal(clamped.currentPage, 7);
+test('outfit design constraints (<=3 closed helmets with open option, <=1/3 long cloth, 100% hideable helmets) hold strictly', () => {
+  const rules = validateOutfitRules(OUTFITS_CATALOG);
+  assert.equal(rules.total, 35);
+  assert.ok(rules.closedHelmetsCount <= 3, `Too many closed helmets: ${rules.closedHelmetsCount}`);
+  assert.ok(
+    rules.longClothCount <= rules.maxLongClothAllowed,
+    `Too many longCloth outfits: ${rules.longClothCount} > ${rules.maxLongClothAllowed}`
+  );
+  assert.equal(rules.allHideable, true);
+  assert.equal(rules.allWithOpenFaceOption, true);
 });
 
-test('filterArmorRows filters by group, asymmetry, and search query', () => {
-  const asymmetric = filterArmorRows(ARMOR_CATALOG_ROWS, 'asymmetric');
-  assert.ok(asymmetric.length >= 10);
+test('filterOutfits filters cleanly by tier, slot, asymmetry, and search query', () => {
+  const counts = getOutfitTierCounts(OUTFITS_CATALOG);
+  assert.equal(counts.all, 35);
+  assert.equal(counts.T0 + counts.T1 + counts.T2 + counts.T3, 35);
 
-  const chickenRows = filterArmorRows(ARMOR_CATALOG_ROWS, 'all', 'курица');
-  assert.equal(chickenRows.length, 1);
-  assert.equal(chickenRows[0].rowNumber, 2);
+  const pigCowboy = filterOutfits(OUTFITS_CATALOG, { query: 'Свиной ковбой' });
+  assert.equal(pigCowboy.length, 1);
+  assert.equal(pigCowboy[0].id, 'OU-26');
 
-  const crabRows = filterArmorRows(ARMOR_CATALOG_ROWS, 'all', 'краб');
-  assert.equal(crabRows.length, 1);
-  assert.equal(crabRows[0].rowNumber, 8);
-});
+  const crabFisher = filterOutfits(OUTFITS_CATALOG, { query: 'краб' });
+  assert.ok(crabFisher.some((o) => o.id === 'OU-06'));
 
-test('getArmorFilterSetCounts matches total 39 sets', () => {
-  const counts = getArmorFilterSetCounts(ARMOR_CATALOG_ROWS);
-  assert.equal(counts.all, 39);
-  assert.equal(counts.starter + counts.mid + counts.endgame, 39);
-  assert.ok(counts.asymmetric >= 28);
-});
-
-test('getAdjacentArmorRowId wraps cleanly for prev and next', () => {
-  assert.equal(getAdjacentArmorRowId(ARMOR_CATALOG_ROWS, 'armor-row-1', 'prev'), 'armor-row-13');
-  assert.equal(getAdjacentArmorRowId(ARMOR_CATALOG_ROWS, 'armor-row-13', 'next'), 'armor-row-1');
-  assert.equal(getAdjacentArmorRowId([], 'armor-row-1', 'next'), null);
+  const asymmetric = filterOutfits(OUTFITS_CATALOG, { asymmetricOnly: true });
+  assert.ok(asymmetric.length >= 15);
 });

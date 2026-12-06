@@ -1,4 +1,4 @@
-import type { ConceptCategory } from '../utils/conceptSpecs';
+import { Layers } from 'lucide-react';
 
 export type AppPageMode = 'bible' | 'armor';
 
@@ -6,124 +6,80 @@ interface TopBarProps {
   pageMode: AppPageMode;
   totalArmorSets: number;
   onChangePageMode: (mode: AppPageMode) => void;
-  onSelectCategory: (category: ConceptCategory) => void;
-  onJumpToScale: () => void;
+  onJumpToSection: (anchorId: string) => void;
 }
 
-const NAV_ITEMS: Array<{ label: string; category: ConceptCategory }> = [
-  { label: 'Персонажи', category: 'characters' },
-  { label: 'Существа', category: 'creatures' },
-  { label: 'Оружие', category: 'weapons' },
-  { label: 'Транспорт', category: 'vehicles' },
-  { label: 'База и мир', category: 'base' },
+const NAV_LINKS = [
+  { label: 'Оглавление', anchor: 'cover' },
+  { label: 'Стиль-гайд', anchor: 'style-guide' },
+  { label: 'Персонаж', anchor: 'hero-turnaround' },
+  { label: 'Броня (35)', anchor: 'armor-gallery' },
+  { label: 'Сводка 3D', anchor: 'master-table' },
 ];
 
 export function TopBar({
   pageMode,
   totalArmorSets,
   onChangePageMode,
-  onSelectCategory,
-  onJumpToScale,
+  onJumpToSection,
 }: TopBarProps) {
-  const handleNavClick = (category: ConceptCategory) => {
-    onChangePageMode('bible');
-    onSelectCategory(category);
-    window.setTimeout(() => {
-      const el = document.getElementById('concept-sheets');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 40);
-  };
-
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-sm no-print">
-      <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-6 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => {
-              onChangePageMode('bible');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="cursor-pointer text-lg font-bold tracking-tight text-zinc-900 whitespace-nowrap shrink-0"
-          >
-            PROJECT A
-          </button>
-
-          <div
-            role="group"
-            aria-label="Переключение разделов приложения"
-            className="hidden sm:flex items-center gap-1 rounded-lg bg-zinc-100 p-1"
-          >
-            <button
-              type="button"
-              onClick={() => onChangePageMode('bible')}
-              aria-pressed={pageMode === 'bible'}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                pageMode === 'bible'
-                  ? 'bg-white text-zinc-900 shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
-              }`}
-            >
-              Библия концептов
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onChangePageMode('armor');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              aria-pressed={pageMode === 'armor'}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                pageMode === 'armor'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
-              }`}
-            >
-              Страницы брони ({totalArmorSets})
-            </button>
-          </div>
-        </div>
+    <header className="sticky top-0 z-40 border-b border-[#E2DED5] bg-[#F6F5F1]/95 backdrop-blur-sm no-print">
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
+        <button
+          type="button"
+          onClick={() => {
+            onChangePageMode('bible');
+            onJumpToSection('cover');
+          }}
+          className="flex cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412]"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#1C1917] font-mono text-xs font-bold text-[#F6F5F1]">
+            PA
+          </span>
+          <span className="leading-tight">
+            <span className="block font-display text-sm font-bold tracking-tight text-[#1C1917]">
+              PROJECT A
+            </span>
+            <span className="block text-[11px] text-[#57534E]">
+              Концепт-бук и ТЗ 3D
+            </span>
+          </span>
+        </button>
 
         <nav
           aria-label="Основные разделы концепт-бука"
-          className="hidden lg:flex items-center gap-6 text-sm font-medium text-zinc-600"
+          className="hidden items-center gap-1 lg:flex"
         >
-          {NAV_ITEMS.map((item) => (
+          {NAV_LINKS.map((link) => (
             <button
-              key={item.category}
+              key={link.anchor}
               type="button"
-              onClick={() => handleNavClick(item.category)}
-              className="cursor-pointer py-1 text-zinc-600 transition-colors hover:text-zinc-900 hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              onClick={() => {
+                if (pageMode !== 'bible') {
+                  onChangePageMode('bible');
+                  window.setTimeout(() => onJumpToSection(link.anchor), 40);
+                } else {
+                  onJumpToSection(link.anchor);
+                }
+              }}
+              className="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold text-[#44403C] transition-colors hover:bg-[#EAE6DC] hover:text-[#1C1917] whitespace-nowrap"
             >
-              {item.label}
+              {link.label}
             </button>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              onChangePageMode('armor');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="sm:hidden cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 whitespace-nowrap shrink-0"
-          >
-            Броня ({totalArmorSets})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onChangePageMode('bible');
-              window.setTimeout(onJumpToScale, 40);
-            }}
-            className="cursor-pointer rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            Масштаб 1:1
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onChangePageMode(pageMode === 'armor' ? 'bible' : 'armor')}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-[#F6F5F1] transition-colors hover:bg-[#9A3412] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412]"
+        >
+          <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+          {pageMode === 'armor'
+            ? 'Вернуться в книгу'
+            : `Серая галерея (${totalArmorSets})`}
+        </button>
       </div>
     </header>
   );

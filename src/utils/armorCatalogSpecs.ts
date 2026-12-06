@@ -1,8 +1,19 @@
-export type ArmorFilterId = 'all' | 'starter' | 'asymmetric' | 'mid' | 'endgame';
+import type { AssetTier, BiomeId, EquipmentSlotId, MaterialColorMapping } from './conceptSpecs';
 
-export type ArmorTierCode = 'T0' | 'T1' | 'T2' | 'T3';
+export type OutfitTierFilter = 'all' | 'T0' | 'T1' | 'T2' | 'T3';
 
-export interface ArmorSlotBreakdown {
+export type BodyZone =
+  | 'Голова'
+  | 'Лицо'
+  | 'Торс'
+  | 'Плечи'
+  | 'Предплечья'
+  | 'Кисти'
+  | 'Бедра и ноги'
+  | 'Голени и стопы'
+  | 'Спина';
+
+export interface OutfitSlotBreakdown {
   helmet: string;
   chest: string;
   gloves: string;
@@ -11,148 +22,137 @@ export interface ArmorSlotBreakdown {
   back: string;
 }
 
-export interface ArmorSetSpec {
+export interface OutfitSpec {
   index: number;
-  position: 'left' | 'center' | 'right';
   id: string;
+  legacyRef?: string;
   name: string;
-  tier: ArmorTierCode;
-  asymmetric: boolean;
+  tier: Exclude<AssetTier, 'Мир'>;
+  biome: Exclude<BiomeId, 'all'> | 'global';
+  source: string;
+  mechanicLink: string;
   summary: string;
-  slots: ArmorSlotBreakdown;
+  mainImageSrc?: string;
+  turnaroundImageSrc?: string;
+  turnaroundStatus: 'Готово' | 'Следующий проход';
+  isHighPriorityTurnaround: boolean;
+  slots: OutfitSlotBreakdown;
+  coveredBodyZones: BodyZone[];
+  helmetCanHide: boolean;
+  hasClosedVisorVariant: boolean;
+  closedVisorNote?: string;
+  hasLongCloth: boolean;
+  asymmetric: boolean;
+  emission: boolean;
+  transparency: boolean;
+  bowClearanceNote: string;
+  dimensionsMeters: string;
+  modulesBreakdown: string[];
+  materials: MaterialColorMapping[];
 }
 
-export interface ArmorRowSpec {
-  id: string;
-  rowNumber: number;
-  code: string;
-  title: string;
-  subtitle: string;
-  filterGroup: Exclude<ArmorFilterId, 'all' | 'asymmetric'>;
-  imageSrc: string;
-  isSavedAnchor?: boolean;
-  sets: [ArmorSetSpec, ArmorSetSpec, ArmorSetSpec];
-}
-
-export interface ArmorFilterTab {
-  id: ArmorFilterId;
-  label: string;
-}
-
-export const ARMOR_FILTER_TABS: ArmorFilterTab[] = [
-  { id: 'all', label: 'Все наборы' },
-  { id: 'starter', label: 'Старт T0–T1' },
-  { id: 'asymmetric', label: 'Асимметрия' },
-  { id: 'mid', label: 'Средний T2' },
-  { id: 'endgame', label: 'Хай-тек T3' },
-];
-
-export const ROWS_PER_ARMOR_PAGE = 2;
-
-export function filterArmorRows(
-  rows: ArmorRowSpec[],
-  filter: ArmorFilterId,
-  searchQuery: string = ''
-): ArmorRowSpec[] {
-  const normalized = searchQuery.trim().toLowerCase();
-
-  return rows.filter((row) => {
-    const matchesFilter =
-      filter === 'all'
-        ? true
-        : filter === 'asymmetric'
-          ? row.sets.some((set) => set.asymmetric)
-          : row.filterGroup === filter;
-
-    if (!matchesFilter) {
+export function filterOutfits(
+  outfits: OutfitSpec[],
+  filters: {
+    tier?: OutfitTierFilter;
+    slot?: EquipmentSlotId;
+    biome?: BiomeId;
+    asymmetricOnly?: boolean;
+    longClothOnly?: boolean;
+    query?: string;
+  }
+): OutfitSpec[] {
+  const q = (filters.query ?? '').trim().toLowerCase();
+  return outfits.filter((outfit) => {
+    if (filters.tier && filters.tier !== 'all' && outfit.tier !== filters.tier) {
       return false;
     }
-
-    if (!normalized) {
-      return true;
+    if (filters.biome && filters.biome !== 'all') {
+      if (outfit.biome !== filters.biome && outfit.biome !== 'global') {
+        return false;
+      }
     }
+    if (filters.asymmetricOnly && !outfit.asymmetric) {
+      return false;
+    }
+    if (filters.longClothOnly && !outfit.hasLongCloth) {
+      return false;
+    }
+    if (filters.slot && filters.slot !== 'all' && filters.slot !== 'none') {
+      const slotVal = outfit.slots[filters.slot].toLowerCase();
+      if (
+        slotVal.startsWith('без ') ||
+        slotVal.startsWith('пуст') ||
+        slotVal.startsWith('голые') ||
+        slotVal.startsWith('голый') ||
+        slotVal === 'босиком'
+      ) {
+        return false;
+      }
+    }
+    if (!q) return true;
 
     const haystack = [
-      row.code,
-      row.title,
-      row.subtitle,
-      ...row.sets.flatMap((set) => [
-        `#${set.index}`,
-        set.name,
-        set.tier,
-        set.summary,
-        set.slots.helmet,
-        set.slots.chest,
-        set.slots.gloves,
-        set.slots.pants,
-        set.slots.boots,
-        set.slots.back,
-      ]),
+      outfit.id,
+      outfit.name,
+      outfit.tier,
+      outfit.source,
+      outfit.mechanicLink,
+      outfit.summary,
+      outfit.slots.helmet,
+      outfit.slots.chest,
+      outfit.slots.gloves,
+      outfit.slots.pants,
+      outfit.slots.boots,
+      outfit.slots.back,
+      ...outfit.materials.map((m) => `${m.part} ${m.material}`),
     ]
       .join(' ')
       .toLowerCase();
 
-    return haystack.includes(normalized);
+    return haystack.includes(q);
   });
 }
 
-export function getArmorFilterSetCounts(
-  rows: ArmorRowSpec[]
-): Record<ArmorFilterId, number> {
-  const allSets = rows.flatMap((row) => row.sets);
-  return {
-    all: allSets.length,
-    starter: rows
-      .filter((r) => r.filterGroup === 'starter')
-      .reduce((acc, r) => acc + r.sets.length, 0),
-    asymmetric: allSets.filter((s) => s.asymmetric).length,
-    mid: rows
-      .filter((r) => r.filterGroup === 'mid')
-      .reduce((acc, r) => acc + r.sets.length, 0),
-    endgame: rows
-      .filter((r) => r.filterGroup === 'endgame')
-      .reduce((acc, r) => acc + r.sets.length, 0),
+export function getOutfitTierCounts(
+  outfits: OutfitSpec[]
+): Record<OutfitTierFilter, number> {
+  const counts: Record<OutfitTierFilter, number> = {
+    all: outfits.length,
+    T0: 0,
+    T1: 0,
+    T2: 0,
+    T3: 0,
   };
-}
-
-export function paginateArmorRows(
-  rows: ArmorRowSpec[],
-  page: number,
-  rowsPerPage: number = ROWS_PER_ARMOR_PAGE
-): {
-  items: ArmorRowSpec[];
-  currentPage: number;
-  totalPages: number;
-  totalRows: number;
-  totalSets: number;
-} {
-  const safePerPage = Math.max(1, Math.floor(rowsPerPage));
-  const totalRows = rows.length;
-  const totalPages = Math.max(1, Math.ceil(totalRows / safePerPage));
-  const currentPage = Math.min(totalPages, Math.max(1, Math.floor(page)));
-  const startIndex = (currentPage - 1) * safePerPage;
-  const items = rows.slice(startIndex, startIndex + safePerPage);
-  const totalSets = rows.reduce((sum, r) => sum + r.sets.length, 0);
-
-  return {
-    items,
-    currentPage,
-    totalPages,
-    totalRows,
-    totalSets,
-  };
-}
-
-export function getAdjacentArmorRowId(
-  rows: ArmorRowSpec[],
-  currentId: string,
-  direction: 'prev' | 'next'
-): string | null {
-  if (rows.length === 0) return null;
-  const idx = rows.findIndex((row) => row.id === currentId);
-  if (idx === -1) return rows[0].id;
-  if (direction === 'next') {
-    return rows[(idx + 1) % rows.length].id;
+  for (const item of outfits) {
+    counts[item.tier] += 1;
   }
-  return rows[(idx - 1 + rows.length) % rows.length].id;
+  return counts;
+}
+
+export function validateOutfitRules(outfits: OutfitSpec[]): {
+  total: number;
+  closedHelmetsCount: number;
+  longClothCount: number;
+  maxLongClothAllowed: number;
+  allHideable: boolean;
+  allWithOpenFaceOption: boolean;
+} {
+  const total = outfits.length;
+  const closedHelmetsCount = outfits.filter((o) => o.hasClosedVisorVariant).length;
+  const longClothCount = outfits.filter((o) => o.hasLongCloth).length;
+  const maxLongClothAllowed = Math.floor(total / 3);
+  const allHideable = outfits.every((o) => o.helmetCanHide);
+  const allWithOpenFaceOption = outfits.every(
+    (o) => !o.hasClosedVisorVariant || Boolean(o.closedVisorNote)
+  );
+
+  return {
+    total,
+    closedHelmetsCount,
+    longClothCount,
+    maxLongClothAllowed,
+    allHideable,
+    allWithOpenFaceOption,
+  };
 }

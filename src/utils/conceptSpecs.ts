@@ -1,13 +1,60 @@
-export type ConceptCategory =
-  | 'all'
-  | 'characters'
+export type SectionChapterId =
+  | 'cover'
+  | 'style'
+  | 'character'
+  | 'outfits'
   | 'creatures'
   | 'weapons'
+  | 'stations'
+  | 'buildings'
   | 'vehicles'
-  | 'base'
-  | 'biomes';
+  | 'biomes'
+  | 'events'
+  | 'summary'
+  | 'assumptions';
 
-export interface MaterialSwatch {
+export type AssetPrefix =
+  | 'CH'
+  | 'OU'
+  | 'CR'
+  | 'WP'
+  | 'TL'
+  | 'ST'
+  | 'BL'
+  | 'VH'
+  | 'BI'
+  | 'EV';
+
+export type AssetTier = 'T0' | 'T1' | 'T2' | 'T3' | 'Мир';
+
+export type AssetPriority = 'Высокий' | 'Средний' | 'Базовый';
+
+export type BiomeId =
+  | 'all'
+  | 'coast'
+  | 'pine-hills'
+  | 'quarry-peaks'
+  | 'reed-swamp'
+  | 'ash-craters'
+  | 'scrap-glade';
+
+export type EquipmentSlotId =
+  | 'all'
+  | 'helmet'
+  | 'chest'
+  | 'gloves'
+  | 'pants'
+  | 'boots'
+  | 'back'
+  | 'none';
+
+export interface MaterialColorMapping {
+  part: string;
+  material: string;
+  hex: string;
+}
+
+export interface AssetMaterialSample {
   name: string;
   hex: string;
   roughness: string;
@@ -15,57 +62,41 @@ export interface MaterialSwatch {
   notes: string;
 }
 
-export interface MaterialCallout {
+export interface UnifiedAssetCard {
   id: string;
-  number: number;
-  xPercent: number;
-  yPercent: number;
-  title: string;
-  material: string;
-  roughness: number;
-  metalness: number;
-  hex: string;
-  modelingNote: string;
-}
-
-export interface ModularPart {
+  prefix: AssetPrefix;
+  sectionId: Exclude<SectionChapterId, 'cover' | 'style' | 'summary' | 'assumptions'>;
+  sectionLabel: string;
   name: string;
-  socketOrAttachment: string;
-  notes: string;
-  variants?: string[];
-}
-
-export interface ConceptSheet {
-  id: string;
-  code: string;
-  category: Exclude<ConceptCategory, 'all'>;
-  categoryLabel: string;
-  title: string;
-  subtitle: string;
-  sheetType: string;
-  imageSrc: string;
-  aspectClass: string;
-  dimensionsMeters: {
-    width: number;
-    height: number;
-    depth: number;
+  tier: AssetTier;
+  source: string;
+  mechanicLink: string;
+  mainImageSrc?: string;
+  turnaroundImageSrc?: string;
+  partsImageSrc?: string;
+  turnaroundStatus: 'Готово' | 'Следующий проход';
+  modulesBreakdown: string[];
+  materials: MaterialColorMapping[];
+  notes3D: {
+    longCloth: boolean;
+    asymmetry: boolean;
+    emission: boolean;
+    transparency: boolean;
+    detailsNote?: string;
   };
-  scaleInHeads?: number;
-  polycountBudget: string;
-  textureBudget: string;
-  riggingNotes: string;
-  description: string;
-  isUserReference?: boolean;
-  callouts: MaterialCallout[];
-  modules: ModularPart[];
-  palette: MaterialSwatch[];
+  dimensionsMeters: string;
+  priority: AssetPriority;
+  biome: Exclude<BiomeId, 'all'> | 'global';
+  slotsLabel: string;
+  subGroup?: string;
+  extraMeta?: Array<{ label: string; value: string }>;
 }
 
 export interface ScaleLineupEntity {
   id: string;
   name: string;
-  category: Exclude<ConceptCategory, 'all'>;
-  sheetId: string;
+  assetId: string;
+  sectionId: UnifiedAssetCard['sectionId'];
   heightMeters: number;
   widthMeters: number;
   polyBudget: string;
@@ -81,12 +112,9 @@ export interface ScaleLineupEntity {
   note: string;
 }
 
-export interface CategoryTab {
-  id: ConceptCategory;
-  label: string;
-}
-
-export const HERO_HEAD_UNIT_METERS = 0.3;
+export const HERO_DEFAULT_HEIGHT_METERS = 1.75;
+export const HERO_HEAD_COUNT = 5.5;
+export const HERO_HEAD_UNIT_METERS = Math.round((HERO_DEFAULT_HEIGHT_METERS / HERO_HEAD_COUNT) * 1000) / 1000;
 
 export function metersToHeads(
   meters: number,
@@ -106,71 +134,77 @@ export function formatDimensions(dims: {
   return `${dims.width.toFixed(2)} × ${dims.height.toFixed(2)} × ${dims.depth.toFixed(2)} м`;
 }
 
-export function filterConceptSheets(
-  sheets: ConceptSheet[],
-  category: ConceptCategory,
-  searchQuery: string
-): ConceptSheet[] {
-  const normalized = searchQuery.trim().toLowerCase();
-  return sheets.filter((sheet) => {
-    const matchesCategory = category === 'all' || sheet.category === category;
-    if (!matchesCategory) {
-      return false;
-    }
-    if (!normalized) {
-      return true;
-    }
-    const haystack = [
-      sheet.code,
-      sheet.title,
-      sheet.subtitle,
-      sheet.categoryLabel,
-      sheet.description,
-      ...sheet.callouts.map((c) => `${c.title} ${c.material}`),
-      ...sheet.modules.map((m) => `${m.name} ${m.notes}`),
-    ]
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(normalized);
-  });
-}
-
-export function getCategoryCounts(
-  sheets: ConceptSheet[]
-): Record<ConceptCategory, number> {
-  const counts: Record<ConceptCategory, number> = {
-    all: sheets.length,
-    characters: 0,
-    creatures: 0,
-    weapons: 0,
-    vehicles: 0,
-    base: 0,
-    biomes: 0,
-  };
-  for (const sheet of sheets) {
-    counts[sheet.category] += 1;
-  }
-  return counts;
-}
-
-export function getAdjacentSheetId(
-  sheets: ConceptSheet[],
-  currentId: string,
-  direction: 'prev' | 'next'
-): string | null {
-  if (sheets.length === 0) return null;
-  const idx = sheets.findIndex((s) => s.id === currentId);
-  if (idx === -1) return sheets[0].id;
-  if (direction === 'next') {
-    return sheets[(idx + 1) % sheets.length].id;
-  }
-  return sheets[(idx - 1 + sheets.length) % sheets.length].id;
-}
-
 export function computeScaleBarPercent(
   heightMeters: number,
   maxReferenceHeightMeters: number = 5.0
 ): number {
   if (maxReferenceHeightMeters <= 0 || heightMeters <= 0) return 0;
   return Math.min(100, Math.round((heightMeters / maxReferenceHeightMeters) * 1000) / 10);
+}
+
+export function filterUnifiedAssets(
+  assets: UnifiedAssetCard[],
+  filters: {
+    section?: SectionChapterId | 'all';
+    tier?: AssetTier | 'all';
+    biome?: BiomeId;
+    query?: string;
+  }
+): UnifiedAssetCard[] {
+  const q = (filters.query ?? '').trim().toLowerCase();
+  return assets.filter((item) => {
+    if (
+      filters.section &&
+      filters.section !== 'all' &&
+      filters.section !== 'cover' &&
+      filters.section !== 'style' &&
+      filters.section !== 'summary' &&
+      filters.section !== 'assumptions' &&
+      item.sectionId !== filters.section
+    ) {
+      return false;
+    }
+    if (filters.tier && filters.tier !== 'all' && item.tier !== filters.tier) {
+      return false;
+    }
+    if (filters.biome && filters.biome !== 'all') {
+      if (item.biome !== filters.biome && item.biome !== 'global') {
+        return false;
+      }
+    }
+    if (!q) return true;
+    const text = [
+      item.id,
+      item.name,
+      item.sectionLabel,
+      item.source,
+      item.mechanicLink,
+      item.subGroup ?? '',
+      ...item.modulesBreakdown,
+      ...item.materials.map((m) => `${m.part} ${m.material}`),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return text.includes(q);
+  });
+}
+
+export const BANNED_LEGACY_TERMS = [
+  'tree of life',
+  'oddria',
+  'кобри',
+  'горошек',
+  'whispering woods',
+  'tangled woods',
+  'novice storage',
+  'звёздная руда',
+  'звёздной руды',
+  'плазменн',
+  'апогея',
+  'астральн',
+];
+
+export function findForbiddenLegacyTerms(text: string): string[] {
+  const lower = text.toLowerCase();
+  return BANNED_LEGACY_TERMS.filter((term) => lower.includes(term));
 }

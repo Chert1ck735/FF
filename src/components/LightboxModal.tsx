@@ -1,121 +1,130 @@
 import {
-  ChevronLeft,
-  ChevronRight,
+  Check,
+  Download,
   Grid3X3,
-  MapPin,
+  Ruler,
+  Scissors,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { formatDimensions, type ConceptSheet } from '../utils/conceptSpecs';
+import {
+  downloadSingleAssetImage,
+  downloadTripoSquareTiles,
+} from '../utils/tripoSlicer';
 
-interface LightboxModalProps {
-  sheet: ConceptSheet | null;
-  onClose: () => void;
-  onNavigate: (direction: 'prev' | 'next') => void;
+export interface LightboxPayload {
+  id: string;
+  title: string;
+  subtitle: string;
+  imageSrc: string;
+  isTurnaround?: boolean;
+  dimensionsMeters?: string;
+  notes?: string[];
 }
 
-export function LightboxModal({
-  sheet,
-  onClose,
-  onNavigate,
-}: LightboxModalProps) {
+interface LightboxModalProps {
+  item: LightboxPayload | null;
+  onClose: () => void;
+}
+
+export function LightboxModal({ item, onClose }: LightboxModalProps) {
   const [zoom, setZoom] = useState<number>(1);
-  const [showGrid, setShowGrid] = useState(true);
-  const [showCallouts, setShowCallouts] = useState(true);
-  const [selectedCalloutId, setSelectedCalloutId] = useState<string>('');
+  const [showGrid, setShowGrid] = useState(false);
+  const [showGuides, setShowGuides] = useState(true);
+  const [tripoSaved, setTripoSaved] = useState(false);
 
   useEffect(() => {
-    if (!sheet) return;
+    if (!item) return;
     setZoom(1);
-    setSelectedCalloutId(sheet.callouts[0]?.id ?? '');
-  }, [sheet]);
+    setTripoSaved(false);
+  }, [item]);
 
   useEffect(() => {
-    if (!sheet) return;
+    if (!item) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
-      } else if (e.key === 'ArrowLeft') {
-        onNavigate('prev');
-      } else if (e.key === 'ArrowRight') {
-        onNavigate('next');
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [sheet, onClose, onNavigate]);
+  }, [item, onClose]);
 
-  if (!sheet) return null;
+  if (!item) return null;
 
-  const activeCallout =
-    sheet.callouts.find((c) => c.id === selectedCalloutId) ?? sheet.callouts[0];
+  const handleTripo = async () => {
+    await downloadTripoSquareTiles(item.imageSrc, item.id);
+    setTripoSaved(true);
+    window.setTimeout(() => setTripoSaved(false), 2000);
+  };
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="lightbox-title"
-      className="fixed inset-0 z-50 flex flex-col bg-zinc-950/92 text-white backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex flex-col bg-[#1C1917]/95 text-[#F6F5F1] backdrop-blur-xs"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 px-6 py-4">
         <div className="min-w-0">
-          <p className="font-mono text-xs text-zinc-400 tabular-nums">
-            {sheet.code} · {sheet.categoryLabel} ·{' '}
-            {formatDimensions(sheet.dimensionsMeters)}
+          <p className="font-mono text-xs text-amber-300 tabular-nums">
+            {item.id} {item.dimensionsMeters ? `· ${item.dimensionsMeters}` : ''}
           </p>
-          <h2 id="lightbox-title" className="truncate text-lg font-bold text-white">
-            {sheet.title}
+          <h2 id="lightbox-title" className="truncate text-base font-bold text-white">
+            {item.title}
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {item.isTurnaround && (
+            <button
+              type="button"
+              onClick={() => setShowGuides((v) => !v)}
+              aria-pressed={showGuides}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium ${
+                showGuides
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-white/20 bg-black/30 text-zinc-200 hover:bg-black/50'
+              }`}
+            >
+              <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
+              4 вида
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setShowGrid((v) => !v)}
             aria-pressed={showGrid}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium ${
               showGrid
-                ? 'border-blue-500 bg-blue-600/25 text-blue-200'
-                : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
+                ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                : 'border-white/20 bg-black/30 text-zinc-200 hover:bg-black/50'
             }`}
           >
             <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" />
             Сетка
           </button>
 
-          <button
-            type="button"
-            onClick={() => setShowCallouts((v) => !v)}
-            aria-pressed={showCallouts}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-              showCallouts
-                ? 'border-blue-500 bg-blue-600/25 text-blue-200'
-                : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
-            }`}
-          >
-            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            Выноски
-          </button>
-
-          <div className="flex items-center rounded-lg border border-zinc-700 bg-zinc-900 p-0.5">
+          <div className="flex items-center rounded border border-white/20 bg-black/30 p-0.5">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
               aria-label="Уменьшить масштаб"
-              className="cursor-pointer rounded p-1.5 text-zinc-200 hover:bg-zinc-800"
+              className="cursor-pointer rounded p-1.5 text-zinc-200 hover:bg-white/10"
             >
               <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-            <span className="px-2 font-mono text-xs text-zinc-200 tabular-nums">
+            <span className="px-2 font-mono text-xs text-zinc-100 tabular-nums">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(2, Number((z + 0.25).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.min(2.25, Number((z + 0.25).toFixed(2))))}
               aria-label="Увеличить масштаб"
-              className="cursor-pointer rounded p-1.5 text-zinc-200 hover:bg-zinc-800"
+              className="cursor-pointer rounded p-1.5 text-zinc-200 hover:bg-white/10"
             >
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -123,26 +132,38 @@ export function LightboxModal({
 
           <button
             type="button"
-            onClick={() => onNavigate('prev')}
-            aria-label="Предыдущий лист"
-            className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-200 hover:bg-zinc-800"
+            onClick={() => downloadSingleAssetImage(item.imageSrc, `${item.id}.jpg`)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-black/40 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
           >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Скачать
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('next')}
-            aria-label="Следующий лист"
-            className="cursor-pointer rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-zinc-200 hover:bg-zinc-800"
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+
+          {item.isTurnaround && (
+            <button
+              type="button"
+              onClick={handleTripo}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#9A3412] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7C2D12]"
+            >
+              {tripoSaved ? (
+                <>
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  4 PNG сохранены
+                </>
+              ) : (
+                <>
+                  <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
+                  Скачать для Tripo
+                </>
+              )}
+            </button>
+          )}
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть просмотр"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-200"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1917] hover:bg-zinc-200"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Закрыть
@@ -153,13 +174,13 @@ export function LightboxModal({
       <div className="flex flex-1 items-center justify-center overflow-auto p-6">
         <div
           style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
-          className="relative max-h-full max-w-[1100px] overflow-hidden rounded-lg border border-zinc-700 bg-zinc-900 transition-transform duration-150"
+          className="relative max-h-full max-w-[1160px] overflow-hidden rounded-lg border border-white/20 bg-[#8E9196] transition-transform duration-150"
         >
           <img
-            src={sheet.imageSrc}
-            alt={sheet.title}
+            src={item.imageSrc}
+            alt={item.title}
             referrerPolicy="no-referrer"
-            className="max-h-[72vh] w-auto object-contain"
+            className="max-h-[75vh] w-auto object-contain"
           />
 
           {showGrid && (
@@ -169,51 +190,32 @@ export function LightboxModal({
             />
           )}
 
-          {showCallouts &&
-            sheet.callouts.map((pin) => {
-              const isActive = activeCallout?.id === pin.id;
-              return (
-                <button
-                  key={pin.id}
-                  type="button"
-                  onClick={() => setSelectedCalloutId(pin.id)}
-                  aria-label={`Выноска ${pin.number}: ${pin.title}`}
-                  style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 font-mono text-xs font-bold shadow-md tabular-nums ${
-                    isActive
-                      ? 'scale-110 border-white bg-blue-600 text-white'
-                      : 'border-white bg-zinc-900/90 text-white hover:scale-105'
-                  }`}
+          {item.isTurnaround && showGuides && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 grid grid-cols-4"
+            >
+              {['front', 'left', 'back', 'right'].map((col) => (
+                <div
+                  key={col}
+                  className="border-r border-dashed border-amber-200/45 last:border-r-0"
                 >
-                  {pin.number}
-                </button>
-              );
-            })}
+                  <span className="m-2 inline-block rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10px] text-amber-200 uppercase">
+                    {col}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {activeCallout && (
-        <div className="border-t border-zinc-800 bg-zinc-900/95 px-6 py-3.5">
-          <div className="mx-auto flex max-w-[1100px] flex-wrap items-center justify-between gap-4 text-sm">
-            <div className="flex items-center gap-3">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 font-mono text-xs font-bold text-white tabular-nums">
-                {activeCallout.number}
-              </span>
-              <div>
-                <p className="font-semibold text-white">
-                  {activeCallout.title} ·{' '}
-                  <span className="font-normal text-zinc-300">
-                    {activeCallout.material}
-                  </span>
-                </p>
-                <p className="text-xs text-zinc-400">{activeCallout.modelingNote}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4 font-mono text-xs text-zinc-300 tabular-nums">
-              <span>R: {activeCallout.roughness.toFixed(2)}</span>
-              <span>M: {activeCallout.metalness.toFixed(2)}</span>
-              <span>{activeCallout.hex}</span>
-            </div>
+      {item.notes && item.notes.length > 0 && (
+        <div className="border-t border-white/15 bg-black/45 px-6 py-3">
+          <div className="mx-auto flex max-w-[1160px] flex-wrap gap-x-6 gap-y-1 text-xs text-zinc-300">
+            {item.notes.map((n) => (
+              <span key={n}>• {n}</span>
+            ))}
           </div>
         </div>
       )}
